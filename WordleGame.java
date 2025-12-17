@@ -1,7 +1,7 @@
 import game.WordleEngine;
 import game.FeedbackGenerator;
 import io.WordListReader;
-import io.StatsListReader; // Kui seda kasutatakse hiljem
+import io.StatsManager; // Kui seda kasutatakse hiljem
 
 public class WordleGame {
     public static void main(String[] args) {
