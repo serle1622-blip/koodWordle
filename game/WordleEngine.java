@@ -3,37 +3,49 @@ package game;
 import java.util.Scanner;
 
 public class WordleEngine {
+    // The secret word that the player needs to guess
     private final String secretWord;
+    // Scanner object to read user input from the console
     private final Scanner scanner;
 
+    // Constructor: initializes the secret word and sets up the scanner
     public WordleEngine(String secretWord) {
-        this.secretWord = secretWord.toLowerCase();
-        this.scanner = new Scanner(System.in);
+        this.secretWord = secretWord.toLowerCase(); // Convert the secret word to lowercase for consistency
+        this.scanner = new Scanner(System.in); // Create a scanner to read input
     }
 
+    // Main game loop
     public void play() {
-        System.out.println("Tere tulemast Wordle mängu! Arva 5-täheline sõna.");
-        int attempts = 0;
+        System.out.println("Welcome to the Wordle game! Guess the 5-letter word.");
+        int attempts = 0; // Counter for the number of attempts
 
+        // Player has up to 6 attempts to guess the word
         while (attempts < 6) {
-            System.out.print("Sisesta oma pakkumine: ");
-            String guess = scanner.nextLine().trim().toLowerCase();
+            System.out.print("Enter your guess: ");
+            String guess = scanner.nextLine().trim().toLowerCase(); // Read and normalize input
 
+            // Validate that the guess is exactly 5 letters long
             if (guess.length() != 5) {
-                System.out.println("Pakkumine ei ole korrektne! Sisesta 5-täheline sõna.");
-                continue;
+                System.out.println("Invalid guess! Please enter a 5-letter word.");
+                continue; // Skip to the next iteration without counting this attempt
             }
 
-            attempts++;
-            System.out.println("Tagasiside: ..."); // Siia tagasiside loogika
+            attempts++; // Increase attempt count
+
+            // Placeholder for feedback logic (e.g., using FeedbackGenerator)
+            System.out.println("Feedback: ..."); // Here you would call FeedbackGenerator.generate(secretWord, guess)
+
+            // Check if the guess matches the secret word
             if (guess.equals(secretWord)) {
-                System.out.println("Tubli! Arvasid sõna ära " + attempts + " katsega.");
-                return;
+                System.out.println("Well done! You guessed the word in " + attempts + " attempts.");
+                return; // End the game if the word is guessed correctly
             }
 
-            System.out.println("Järelejäänud katsed: " + (6 - attempts));
+            // Show remaining attempts
+            System.out.println("Remaining attempts: " + (6 - attempts));
         }
 
-        System.out.println("Kaotasid! Õige sõna oli: " + secretWord);
+        // If all attempts are used, reveal the correct word
+        System.out.println("You lost! The correct word was: " + secretWord);
     }
 }
