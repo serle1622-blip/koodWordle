@@ -1,39 +1,83 @@
-package game; // Indicates that the FeedbackGenerator class belongs to the same package as Game.
+package game;
+
+import java.util.Set;
 
 public class FeedbackGenerator {
 
-    // This method generates feedback for a guessed word compared to the secret
-    // word.
-    // It highlights letters in different colors depending on correctness:
-    // Green = correct letter in the correct position
-    // Yellow = correct letter but in the wrong position
-    // White = incorrect letter
-    public static String generate(String secretWord, String guess) {
-        StringBuilder result = new StringBuilder();
+    private final String ANSI_GREEN;
+    private final String ANSI_YELLOW;
+    private final String ANSI_WHITE;
+    private final String ANSI_RESET;
 
-        // Loop through each character of the guess (assuming word length is 5)
-        for (int i = 0; i < 5; i++) {
-            // Case 1: Letter is in the correct position
-            if (guess.charAt(i) == secretWord.charAt(i)) {
-                result.append("\u001B[32m") // ANSI escape code for green text
-                        .append(guess.charAt(i))
-                        .append("\u001B[0m"); // Reset color
-            }
-            // Case 2: Letter exists in the secret word but in a different position
-            else if (secretWord.contains(guess.substring(i, i + 1))) {
-                result.append("\u001B[33m") // ANSI escape code for yellow text
-                        .append(guess.charAt(i))
-                        .append("\u001B[0m"); // Reset color
-            }
-            // Case 3: Letter does not exist in the secret word
-            else {
-                result.append("\u001B[37m") // ANSI escape code for white text
-                        .append(guess.charAt(i))
-                        .append("\u001B[0m"); // Reset color
+    public FeedbackGenerator() {
+        this.ANSI_GREEN = "\u001B[32m";
+        this.ANSI_YELLOW = "\u001B[33m";
+        this.ANSI_WHITE = "\u001B[37m";
+        this.ANSI_RESET = "\u001B[0m";
+    }
+
+    public String generateColoredFeedback(String secret, String guess) {
+        char[] secretChars = secret.toCharArray();
+        char[] guessChars = guess.toCharArray();
+
+        String[] colors = new String[guessChars.length];
+        boolean[] matchedSecret = new boolean[secretChars.length];
+
+        // First pass: greens
+        for (int i = 0; i < guessChars.length; i++) {
+            if (guessChars[i] == secretChars[i]) {
+                colors[i] = ANSI_GREEN;
+                matchedSecret[i] = true;
             }
         }
 
-        // Return the formatted string with colored feedback
-        return result.toString();
+        // Second pass: yellows / whites
+        for (int i = 0; i < guessChars.length; i++) {
+            if (colors[i] != null) {
+                continue; // already green
+            }
+            char g = guessChars[i];
+            boolean found = false;
+            for (int j = 0; j < secretChars.length; j++) {
+                if (!matchedSecret[j] && secretChars[j] == g) {
+                    found = true;
+                    matchedSecret[j] = true;
+                    break;
+                }
+            }
+            if (found) {
+                colors[i] = ANSI_YELLOW;
+            } else {
+                colors[i] = ANSI_WHITE;
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < guessChars.length; i++) {
+            sb.append(colors[i]).append(Character.toUpperCase(guessChars[i])).append(ANSI_RESET);
+        }
+        return sb.toString();
+    }
+
+    public void updateUsedLetters(Set<Character> usedLetters, String guess, String secret) {
+        for (char c : guess.toCharArray()) {
+            char lower = Character.toLowerCase(c);
+            if (secret.indexOf(lower) == -1) { // ainult tähed, mida secret’is pole
+                usedLetters.add(lower);
+            }
+        }
+    }
+
+    public String getRemainingLetters(Set<Character> usedLetters) {
+        StringBuilder sb = new StringBuilder();
+
+        for (char c = 'A'; c <= 'Z'; c++) {
+            char lower = Character.toLowerCase(c);
+            if (!usedLetters.contains(lower)) { // ← JÄÄB SAMAKS
+                sb.append(c).append(' ');
+            }
+        }
+
+        return sb.toString().trim();
     }
 }

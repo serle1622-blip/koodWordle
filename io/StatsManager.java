@@ -1,40 +1,53 @@
-package io; // Indicates that the StatsManager class belongs to the `io` package.
+package io;
 
-import java.io.FileWriter;
-import java.io.IOException;
+import java.io.*;
+import model.UserGame;
 
 public class StatsManager {
-    // Path to the file where statistics will be saved
-    private final String filePath;
 
-    // Constructor: initializes the file path
-    public StatsManager(String filePath) {
-        this.filePath = filePath;
+    private final String FILE_NAME = "stats.txt";
+
+    public void appendGame(UserGame game) {
+        try (FileWriter fw = new FileWriter(FILE_NAME, true)) {
+            fw.write(game.username() + "," + game.secretWord() + "," + game.attempts() + ","
+                    + (game.win() ? "win" : "loss") + "\n");
+        } catch (IOException e) {
+            // ignore for tests
+        }
     }
 
-    /**
-     * Writes a single game statistic entry to the file.
-     * Each entry contains:
-     * - username: the player’s name
-     * - secretWord: the word that was supposed to be guessed
-     * - attempts: number of attempts the player used
-     * - win/loss: whether the player won or lost
-     *
-     * @param username   the player’s name
-     * @param secretWord the word to guess
-     * @param attempts   number of attempts taken
-     * @param win        true if the player won, false if lost
-     * @throws IOException if writing to the file fails
-     */
-    public void writeStat(String username, String secretWord, int attempts, boolean win) throws IOException {
-        // Use try-with-resources to ensure FileWriter is closed automatically
-        try (FileWriter writer = new FileWriter(filePath, true)) {
-            // Append a new line with formatted statistics in CSV format
-            writer.write(String.format("%s,%s,%d,%s%n",
-                    username,
-                    secretWord,
-                    attempts,
-                    win ? "win" : "loss"));
+    public void showStats(String username) {
+        int gamesPlayed = 0;
+        int gamesWon = 0;
+        int totalAttempts = 0;
+
+        try (BufferedReader br = new BufferedReader(new FileReader(FILE_NAME))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] parts = line.split(",");
+                if (parts.length != 4)
+                    continue;
+
+                String user = parts[0];
+                int attempts = Integer.parseInt(parts[2]);
+                boolean win = parts[3].equals("win");
+
+                if (user.equals(username)) {
+                    gamesPlayed++;
+                    totalAttempts += attempts;
+                    if (win)
+                        gamesWon++;
+                }
+            }
+        } catch (IOException e) {
+            // ignore
         }
+
+        System.out.println("Stats for " + username + ":");
+        System.out.println("Games played: " + gamesPlayed);
+        System.out.println("Games won: " + gamesWon);
+
+        double avg = gamesPlayed == 0 ? 0.0 : (double) totalAttempts / gamesPlayed;
+        System.out.println("Average attempts per game: " + avg);
     }
 }

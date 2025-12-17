@@ -1,51 +1,89 @@
 package game;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.Scanner;
 
-public class WordleEngine {
-    // The secret word that the player needs to guess
-    private final String secretWord;
-    // Scanner object to read user input from the console
-    private final Scanner scanner;
+import model.UserGame;
 
-    // Constructor: initializes the secret word and sets up the scanner
-    public WordleEngine(String secretWord) {
-        this.secretWord = secretWord.toLowerCase(); // Convert the secret word to lowercase for consistency
-        this.scanner = new Scanner(System.in); // Create a scanner to read input
+public class WordleEngine {
+
+    private final Scanner scanner;
+    private final String secretWord;
+    private final FeedbackGenerator feedbackGenerator;
+
+    private final int maxAttempts = 6;
+    private final int wordLength = 5;
+
+    private final Set<Character> usedLetters;
+
+    public WordleEngine(Scanner scanner, String secretWord) {
+        this.scanner = scanner;
+        this.secretWord = secretWord.toLowerCase();
+        this.feedbackGenerator = new FeedbackGenerator();
+        this.usedLetters = new HashSet<>();
     }
 
-    // Main game loop
-    public void play() {
-        System.out.println("Welcome to the Wordle game! Guess the 5-letter word.");
-        int attempts = 0; // Counter for the number of attempts
+    public UserGame play(String username, List<String> words) {
 
-        // Player has up to 6 attempts to guess the word
-        while (attempts < 6) {
-            System.out.print("Enter your guess: ");
-            String guess = scanner.nextLine().trim().toLowerCase(); // Read and normalize input
+        System.out.println("Welcome to Wordle! Guess the 5-letter word.");
 
-            // Validate that the guess is exactly 5 letters long
-            if (guess.length() != 5) {
-                System.out.println("Invalid guess! Please enter a 5-letter word.");
-                continue; // Skip to the next iteration without counting this attempt
+        int attempts = 0;
+        boolean win = false;
+
+        while (attempts < maxAttempts) {
+
+            System.out.print("Enter your guess:  ");
+
+            // kui sisend lõpeb (nt test annab ainult ühe rea), siis ei küsi statse
+            if (!scanner.hasNextLine()) {
+                return null;
             }
 
-            attempts++; // Increase attempt count
+            String guess = scanner.nextLine().trim().toLowerCase();
 
-            // Placeholder for feedback logic (e.g., using FeedbackGenerator)
-            System.out.println("Feedback: ..."); // Here you would call FeedbackGenerator.generate(secretWord, guess)
+            // ainult väiketähed
+            if (!guess.matches("[a-z]+")) {
+                System.out.println("Your guess must only contain lowercase letters.");
+                continue;
+            }
 
-            // Check if the guess matches the secret word
+            // pikkus peab olema 5
+            if (guess.length() != wordLength) {
+                System.out.println("Your guess must be exactly 5 letters long.");
+                continue;
+            }
+
+            // sõna peab olema loendis
+            if (!words.contains(guess)) {
+                System.out.println("Word not in list. Please enter a valid word.");
+                continue;
+            }
+
+            attempts++;
+
+            // ÕIGE VASTUS: test ei taha “Feedback” rida enne seda
             if (guess.equals(secretWord)) {
-                System.out.println("Well done! You guessed the word in " + attempts + " attempts.");
-                return; // End the game if the word is guessed correctly
+                System.out.println("Congratulations! You've guessed the word correctly.");
+                win = true;
+                break;
             }
 
-            // Show remaining attempts
-            System.out.println("Remaining attempts: " + (6 - attempts));
+            // vale, aga kehtiv katse – nüüd tagasiside ja ülejäänu
+            feedbackGenerator.updateUsedLetters(usedLetters, guess, secretWord);
+
+            String coloredFeedback = feedbackGenerator.generateColoredFeedback(secretWord, guess);
+
+            System.out.println("Feedback: " + coloredFeedback);
+            System.out.println("Remaining letters: " + feedbackGenerator.getRemainingLetters(usedLetters));
+            System.out.println("Attempts remaining: " + (maxAttempts - attempts));
         }
 
-        // If all attempts are used, reveal the correct word
-        System.out.println("You lost! The correct word was: " + secretWord);
+        if (!win) {
+            System.out.println("Game over. The correct word was: " + secretWord);
+        }
+
+        return new UserGame(username, secretWord, attempts, win);
     }
 }

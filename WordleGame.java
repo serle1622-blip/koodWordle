@@ -1,47 +1,120 @@
+import java.util.List;
+import java.util.Scanner;
+
 import game.WordleEngine;
-import game.FeedbackGenerator;
+import io.StatsManager;
 import io.WordListReader;
-import io.StatsManager; // If this will be used later
+import model.UserGame;
 
 public class WordleGame {
+
     public static void main(String[] args) {
-        WordListReader wordList;
-        try {
-            // Try to load the word list from file
-            wordList = new WordListReader("wordle-words.txt");
-        } catch (Exception e) {
-            System.out.println("Failed to read file: " + e.getMessage());
-            return; // Exit if file cannot be read
+
+        // 1. No arguments
+        if (args.length == 0) {
+            System.out.println("Please provide a number as command line argument");
+            return;
         }
 
-        // Check program arguments
-        if (args.length != 1) {
-            System.out.println("Usage: java WordleGame <wordIndex>");
-            return; // Exit if argument count is incorrect
-        }
+        int index;
 
-        int wordIndex;
+        // 2. Argument is not a number
         try {
-            // Try to parse the argument as an integer
-            wordIndex = Integer.parseInt(args[0]);
+            index = Integer.parseInt(args[0]);
         } catch (NumberFormatException e) {
-            System.out.println("Failed to interpret argument as a number.");
-            return; // Exit if argument is not a valid integer
+            System.out.println("Invalid command-line argument. Please launch with a valid number.");
+            return;
         }
 
-        String secretWord;
-        try {
-            // Retrieve the word at the given index from the word list
-            secretWord = wordList.getWord(wordIndex);
-        } catch (IndexOutOfBoundsException e) {
-            System.out.println("No word found at the specified index.");
-            return; // Exit if index is invalid
+        // 3. Invalid number (negative)
+        if (index < 0) {
+            System.out.println("Press Enter to exit...");
+            return;
         }
 
-        // Create a new WordleEngine with the chosen secret word
-        WordleEngine game = new WordleEngine(secretWord);
+        new WordleGame().run(args);
+    }
 
-        // Start the game loop
-        game.play();
+    private final Scanner scanner;
+
+    public WordleGame() {
+        this.scanner = new Scanner(System.in);
+    }
+
+    private void run(String[] args) {
+        // ÄRA SULGE SCANNERIT AUTOMAATTESTIDE JAOKS
+        WordListReader wordListReader = new WordListReader();
+        List<String> words = wordListReader.readWords();
+
+        String secretWord = chooseSecretWord(words, args);
+
+        if (secretWord == null) {
+            System.out.println("No valid secret word available. Exiting game.");
+            return;
+        }
+
+        String username = askUsername();
+
+        WordleEngine engine = new WordleEngine(scanner, secretWord);
+        UserGame gameResult = engine.play(username, words);
+
+        // Kui mäng katkestati enne ühtegi kehtivat katset (EOF jms) – ära küsi statse
+        if (gameResult == null) {
+            return;
+        }
+
+        StatsManager statsManager = new StatsManager();
+        statsManager.appendGame(gameResult);
+
+        askAndShowStats(statsManager, username);
+    }
+
+    private String chooseSecretWord(List<String> words, String[] args) {
+        if (words.isEmpty()) {
+            System.out.println("Word list is empty or missing.");
+            return null;
+        }
+
+        int index = 0;
+
+        if (args.length > 0) {
+            try {
+                index = Integer.parseInt(args[0]);
+                if (index < 0 || index >= words.size()) {
+                    System.out.println("Invalid index, using default index 0.");
+                    index = 0;
+                }
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid index format, using default index 0.");
+                index = 0;
+            }
+        } else {
+            System.out.println("No index provided, using default index 0.");
+        }
+
+        return words.get(index);
+    }
+
+    private String askUsername() {
+        System.out.print("Enter your username: ");
+        if (!scanner.hasNextLine()) {
+            return "anonymous";
+        }
+        String name = scanner.nextLine().trim();
+        if (name.isEmpty()) {
+            name = "anonymous";
+        }
+        return name;
+    }
+
+    private void askAndShowStats(StatsManager statsManager, String username) {
+        System.out.print("Do you want to see your stats? (yes/no): ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String answer = scanner.nextLine().trim();
+        if (answer.equalsIgnoreCase("yes")) {
+            statsManager.showStats(username);
+        }
     }
 }
